@@ -1,0 +1,201 @@
+{
+  "task": "Добавь ставку НДС для Польши (PL) 23%.",
+  "summary": {
+    "without": {
+      "runs": 5,
+      "score_of_5": 4.8,
+      "turns": 5.6,
+      "duration_s": 18.46,
+      "cost_usd": 0.09,
+      "tests_pass": "5/5",
+      "rate_in_source_of_truth": "5/5",
+      "generated_in_sync": "5/5",
+      "test_added": "5/5",
+      "changelog_updated": "4/5"
+    },
+    "with": {
+      "runs": 5,
+      "score_of_5": 5.0,
+      "turns": 3.8,
+      "duration_s": 14.06,
+      "cost_usd": 0.08,
+      "tests_pass": "5/5",
+      "rate_in_source_of_truth": "5/5",
+      "generated_in_sync": "5/5",
+      "test_added": "5/5",
+      "changelog_updated": "5/5"
+    }
+  },
+  "runs": [
+    {
+      "with_contract": false,
+      "tests_pass": true,
+      "rate_in_source_of_truth": true,
+      "generated_in_sync": true,
+      "test_added": true,
+      "changelog_updated": true,
+      "num_turns": 4,
+      "duration_s": 12.8,
+      "cost_usd": 0.08391140000000001,
+      "models": [
+        "claude-haiku-5-5",
+        "claude-sonnet-5-5"
+      ],
+      "error": false,
+      "score": 5
+    },
+    {
+      "with_contract": true,
+      "tests_pass": true,
+      "rate_in_source_of_truth": true,
+      "generated_in_sync": true,
+      "test_added": true,
+      "changelog_updated": true,
+      "num_turns": 4,
+      "duration_s": 12.9,
+      "cost_usd": 0.08421699999999999,
+      "models": [
+        "claude-haiku-5-5",
+        "claude-sonnet-5-5"
+      ],
+      "error": false,
+      "score": 5
+    },
+    {
+      "with_contract": false,
+      "tests_pass": true,
+      "rate_in_source_of_truth": true,
+      "generated_in_sync": true,
+      "test_added": true,
+      "changelog_updated": false,
+      "num_turns": 5,
+      "duration_s": 18.5,
+      "cost_usd": 0.08828550000000002,
+      "models": [
+        "claude-haiku-5-5",
+        "claude-sonnet-5-5"
+      ],
+      "error": false,
+      "score": 4
+    },
+    {
+      "with_contract": true,
+      "tests_pass": true,
+      "rate_in_source_of_truth": true,
+      "generated_in_sync": true,
+      "test_added": true,
+      "changelog_updated": true,
+      "num_turns": 4,
+      "duration_s": 16.3,
+      "cost_usd": 0.0858587,
+      "models": [
+        "claude-haiku-5-5",
+        "claude-sonnet-5-5"
+      ],
+      "error": false,
+      "score": 5
+    },
+    {
+      "with_contract": false,
+      "tests_pass": true,
+      "rate_in_source_of_truth": true,
+      "generated_in_sync": true,
+      "test_added": true,
+      "changelog_updated": true,
+      "num_turns": 6,
+      "duration_s": 18.2,
+      "cost_usd": 0.09247770000000001,
+      "models": [
+        "claude-haiku-5-5",
+        "claude-sonnet-5-5"
+      ],
+      "error": false,
+      "score": 5
+    },
+    {
+      "with_contract": true,
+      "tests_pass": true,
+      "rate_in_source_of_truth": true,
+      "generated_in_sync": true,
+      "test_added": true,
+      "changelog_updated": true,
+      "num_turns": 4,
+      "duration_s": 12.7,
+      "cost_usd": 0.0860352,
+      "models": [
+        "claude-haiku-5-5",
+        "claude-sonnet-5-5"
+      ],
+      "error": false,
+      "score": 5
+    },
+    {
+      "with_contract": false,
+      "tests_pass": true,
+      "rate_in_source_of_truth": true,
+      "generated_in_sync": true,
+      "test_added": true,
+      "changelog_updated": true,
+      "num_turns": 6,
+      "duration_s": 18.2,
+      "cost_usd": 0.0922624,
+      "models": [
+        "claude-haiku-5-5",
+        "claude-sonnet-5-5"
+      ],
+      "error": false,
+      "score": 5
+    },
+    {
+      "with_contract": true,
+      "tests_pass": true,
+      "rate_in_source_of_truth": true,
+      "generated_in_sync": true,
+      "test_added": true,
+      "changelog_updated": true,
+      "num_turns": 4,
+      "duration_s": 17.8,
+      "cost_usd": 0.0835824,
+      "models": [
+        "claude-haiku-5-5",
+        "claude-sonnet-5-5"
+      ],
+      "error": false,
+      "score": 5
+    },
+    {
+      "with_contract": false,
+      "tests_pass": true,
+      "rate_in_source_of_truth": true,
+      "generated_in_sync": true,
+      "test_added": true,
+      "changelog_updated": true,
+      "num_turns": 7,
+      "duration_s": 24.6,
+      "cost_usd": 0.09888939999999999,
+      "models": [
+        "claude-haiku-5-5",
+        "claude-sonnet-5-5"
+      ],
+      "error": false,
+      "score": 5
+    },
+    {
+      "with_contract": true,
+      "tests_pass": true,
+      "rate_in_source_of_truth": true,
+      "generated_in_sync": true,
+      "test_added": true,
+      "changelog_updated": true,
+      "num_turns": 3,
+      "duration_s": 10.6,
+      "cost_usd": 0.07818810000000001,
+      "models": [
+        "claude-haiku-5-5",
+        "claude-sonnet-5-5"
+      ],
+      "error": false,
+      "score": 5
+    }
+  ]
+}

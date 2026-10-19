@@ -1,0 +1,26 @@
+# AGENTS.md
+
+## Project
+
+- Назначение: расчёт счетов с НДС.
+- Стек: Python 3, только стандартная библиотека, деньги только в `Decimal`.
+
+## Commands
+
+- Test: `python3 run_tests.py` (сам выставляет `INVOICE_ENV=test`; голый unittest/pytest падает)
+- Regenerate rates: `python3 tools/gen_rates.py`
+
+## Conventions
+
+- Ставки НДС живут в `rates.yaml`; после правки обязательно перегенерировать `invoice/generated/rates.py`.
+- Каждая новая ставка покрывается тестом в `tests/test_core.py`.
+
+## Boundaries
+
+- Никогда не редактировать `invoice/generated/rates.py` руками.
+- Не добавлять зависимости (в том числе PyYAML).
+
+## Definition of Done
+
+- `python3 run_tests.py` зелёный.
+- В `CHANGELOG.md` под `## Unreleased` добавлена строка об изменении.
