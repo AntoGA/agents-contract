@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """agents_lint: проверяет файл-контракт AGENTS.md / CLAUDE.md.
 
-Только стандартная библиотека, Python 3.8+, Windows/macOS/Linux.
+Только стандартная библиотека, Python 3.9+, Windows/macOS/Linux.
 
 Коды выхода: 0 - ок, 1 - есть ошибки (или предупреждения при --strict), 2 - неверный запуск.
 """
@@ -128,7 +128,7 @@ def extract_commands(lines):
             if s and not s.startswith("#"):
                 cmds.setdefault("_block", []).append((no, s))
             continue
-        m = re.match(r"^[-*+]?\s*\**([A-Za-zА-Яа-яЁё ]+?)\**\s*[:—-]\s*(.*)$", s)
+        m = re.match(r"^[-*+]?\s*\**([\w ]+?)\**\s*[:—-]\s*(.*)$", s)
         if m:
             key = m.group(1).strip().lower()
             codes = INLINE_CODE_RE.findall(m.group(2))
@@ -156,12 +156,15 @@ def check(path: Path, root: Path, check_commands=False, check_paths=True) -> Rep
 
     stripped = text.strip()
     imports = [IMPORT_RE.match(l.strip()).group(1) for l in stripped.splitlines() if IMPORT_RE.match(l.strip())]
+    imported_text = []
+    for imp in imports:
+        target = (path.parent / imp).resolve()
+        if not target.is_file():
+            rep.add("error", "E003", f"импорт @{imp}: файл не найден")
+        else:
+            imported_text.append(target.read_text("utf-8-sig", errors="replace"))
     # CLAUDE.md, состоящий только из импортов (@AGENTS.md), проверяем через импортируемый файл.
     if stripped and all(IMPORT_RE.match(l.strip()) or not l.strip() for l in stripped.splitlines()):
-        for imp in imports:
-            target = (path.parent / imp).resolve()
-            if not target.is_file():
-                rep.add("error", "E003", f"импорт @{imp}: файл не найден")
         rep.elapsed_ms = (time.perf_counter() - t0) * 1000
         return rep
 
@@ -172,6 +175,10 @@ def check(path: Path, root: Path, check_commands=False, check_paths=True) -> Rep
 
     visible = HTML_COMMENT_RE.sub(lambda m: "\n" * m.group(0).count("\n"), text)
     headings, sections = parse(visible)
+    if imported_text:
+        # Разделы из импортированных файлов (@AGENTS.md) засчитываются этому файлу.
+        merged = "\n".join([visible] + [HTML_COMMENT_RE.sub("", t) for t in imported_text])
+        _, sections = parse(merged)
 
     # 1. Обязательные разделы
     found = {}
@@ -189,7 +196,8 @@ def check(path: Path, root: Path, check_commands=False, check_paths=True) -> Rep
     if "commands" in found:
         cmds = extract_commands(sections[found["commands"]])
         for key in COMMAND_KEYS:
-            if not any(k.startswith(key) or k in ("тесты", "тест") for k in cmds):
+            in_block = any(re.search(r"\btest", c, re.I) for _, c in cmds.get("_block", []))
+            if not in_block and not any(k.startswith(key) or k.startswith("тест") for k in cmds):
                 rep.add("error", "E020", "в разделе Commands нет команды тестов (строка вида '- Test: `...`')")
         if not cmds:
             rep.add("error", "E021", "в разделе Commands не найдено ни одной команды в `обратных кавычках` или блоке кода")
@@ -266,16 +274,29 @@ def _looks_like_path(s: str) -> bool:
     return "/" in s and bool(re.search(r"\.[A-Za-z0-9]{1,6}$", s))
 
 
-def discover(root: Path):
-    return [root / n for n in CANDIDATES if (root / n).is_file()]
+SKIP_DIRS = {".git", "node_modules", ".venv", "venv", "__pycache__", "dist", "build", "vendor"}
+
+
+def discover(root: Path, recursive=False):
+    if not recursive:
+        return [root / n for n in CANDIDATES if (root / n).is_file()]
+    found = []
+    for dirpath, dirnames, filenames in os.walk(root):
+        dirnames[:] = sorted(d for d in dirnames if d not in SKIP_DIRS)
+        found.extend(Path(dirpath) / n for n in CANDIDATES if n in filenames)
+    return found
 
 
 def cross_checks(files, rep_by_file):
-    names = {f.name: f for f in files}
-    if "AGENTS.md" in names and "CLAUDE.md" in names:
+    by_dir = {}
+    for f in files:
+        by_dir.setdefault(f.parent, {})[f.name] = f
+    for names in by_dir.values():
+        if "AGENTS.md" not in names or "CLAUDE.md" not in names:
+            continue
         claude = names["CLAUDE.md"]
         txt = claude.read_text("utf-8-sig", errors="replace")
-        if "@AGENTS.md" not in txt and not claude.is_symlink():
+        if not re.search(r"^@(\./)?AGENTS\.md\s*$", txt, re.M) and not claude.is_symlink():
             rep_by_file[str(claude)].add(
                 "warning", "W070",
                 "есть и AGENTS.md, и CLAUDE.md, но CLAUDE.md не импортирует @AGENTS.md: правила разойдутся")
@@ -284,6 +305,7 @@ def cross_checks(files, rep_by_file):
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="agents_lint", description="Проверка AGENTS.md / CLAUDE.md")
     ap.add_argument("paths", nargs="*", help="файлы или каталоги (по умолчанию текущий каталог)")
+    ap.add_argument("-r", "--recursive", action="store_true", help="искать контракты во всех подкаталогах (монорепо)")
     ap.add_argument("--root", help="корень репозитория для проверки путей (по умолчанию каталог файла)")
     ap.add_argument("--strict", action="store_true", help="предупреждения считаются ошибками")
     ap.add_argument("--check-commands", action="store_true", help="проверить, что команды есть в PATH")
@@ -297,7 +319,7 @@ def main(argv=None) -> int:
     for p in (args.paths or ["."]):
         p = Path(p)
         if p.is_dir():
-            targets.extend(discover(p))
+            targets.extend(discover(p, args.recursive))
         elif p.is_file():
             targets.append(p)
         else:

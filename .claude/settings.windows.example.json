@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "powershell -NoProfile -ExecutionPolicy Bypass -File \"%CLAUDE_PROJECT_DIR%\\scripts\\session-start.ps1\"",
+            "command": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/session-start.ps1",
             "timeout": 300
           }
         ]

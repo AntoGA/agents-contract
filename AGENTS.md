@@ -3,7 +3,7 @@
 ## Project
 
 - Назначение: шаблон контракта AGENTS.md для ИИ-агентов, линтер и SessionStart-хук.
-- Стек: Python 3.8+, только стандартная библиотека; хуки на bash и PowerShell.
+- Стек: Python 3.9+, только стандартная библиотека; хуки на bash и PowerShell.
 - Ключевые каталоги: `scripts/` (линтер и хуки), `templates/` (шаблоны), `tests/`, `bench/`.
 
 ## Commands

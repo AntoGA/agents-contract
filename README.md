@@ -5,7 +5,7 @@
 Claude Code, Codex, Cursor, GitHub Copilot и другие агенты читают `AGENTS.md` (Claude Code читает `CLAUDE.md`, который просто импортирует `@AGENTS.md`). Если в файле записаны стек, команды, соглашения, запреты и критерии готовности, агент меньше гадает, реже ломает сборку и реже переспрашивает.
 
 - Внедряется за час: скопировать шаблон и заполнить 5 разделов.
-- Без зависимостей: линтер на чистом Python 3.8+, работает на Windows, macOS и Linux.
+- Без зависимостей: линтер на чистом Python 3.9+, работает на Windows, macOS и Linux.
 - Без привязки к вендору: обычный Markdown под git.
 - Растёт вместе с командой: каждая ошибка агента превращается в одну строку в разделе `Lessons`.
 
@@ -32,7 +32,8 @@ git clone https://github.com/AntoGA/agents-contract $env:TEMP\agents-contract
 Copy-Item $env:TEMP\agents-contract\templates\AGENTS.md, $env:TEMP\agents-contract\templates\CLAUDE.md .
 New-Item -ItemType Directory -Force scripts, .claude | Out-Null
 Copy-Item $env:TEMP\agents-contract\scripts\* scripts\
-Copy-Item $env:TEMP\agents-contract\.claude\settings.json .claude\
+# если .claude\settings.json уже есть, не перезаписывайте его, а добавьте блок "hooks" вручную
+if (-not (Test-Path .claude\settings.json)) { Copy-Item $env:TEMP\agents-contract\.claude\settings.json .claude\ }
 
 notepad AGENTS.md            # заполните все <...>
 python scripts\agents_lint.py # должно быть "Итого: ошибок 0"
@@ -47,7 +48,7 @@ macOS / Linux: те же шаги через `cp`, запуск `python3 scripts
 | Раздел | Допустимые заголовки | Зачем агенту |
 |---|---|---|
 | Project | `Project`, `Overview`, `Stack`, `О проекте`, `Стек` | Что это и на чём написано |
-| Commands | `Commands`, `Setup`, `Команды` | Как ставить, собирать, **тестировать** (строка `- Test: \`...\`` обязательна) |
+| Commands | `Commands`, `Setup`, `Команды` | Как ставить, собирать, **тестировать** (строка `` - Test: `...` `` обязательна) |
 | Conventions | `Conventions`, `Code style`, `Соглашения` | Как писать код и коммиты |
 | Boundaries | `Boundaries`, `Don'ts`, `Запреты`, `Ограничения` | Чего не трогать |
 | Definition of Done | `Definition of Done`, `Done`, `Критерии готовности` | Как понять, что задача закончена |
@@ -61,15 +62,16 @@ python scripts\agents_lint.py                 # проверить AGENTS.md / C
 python scripts\agents_lint.py --strict        # предупреждения тоже валят проверку
 python scripts\agents_lint.py --check-commands # проверить, что команды есть в PATH
 python scripts\agents_lint.py --json          # машинный вывод
+python scripts\agents_lint.py -r              # монорепо: все AGENTS.md / CLAUDE.md в подкаталогах
 ```
 
 Коды выхода: `0` ок, `1` есть ошибки (или предупреждения при `--strict`), `2` неверный запуск.
 
 | Код | Уровень | Что проверяется |
 |---|---|---|
-| E001–E004 | error | файл читается, UTF-8, не пустой, `@импорты` существуют |
+| E001–E004 | error | файл читается, UTF-8, не пустой, `@импорты` существуют (разделы из импортированного файла засчитываются) |
 | E010 | error | есть все пять обязательных разделов |
-| E020, E021 | error | в `Commands` есть команды и команда тестов |
+| E020, E021 | error | в `Commands` есть команды и команда тестов (строкой `` - Test: `...` `` или в блоке кода) |
 | E030 | error | не осталось заглушек `<...>`, `{{...}}`, `TODO`, `TBD`, `FIXME` |
 | E040 | error | нет похожих на секреты строк (AWS, GitHub, OpenAI/Anthropic, Slack, Google, приватные ключи), включая HTML-комментарии |
 | W011 | warning | раздел пустой |
@@ -89,7 +91,7 @@ python scripts\agents_lint.py --json          # машинный вывод
 { "env": { "AGENTS_SETUP": "pip install -e .", "AGENTS_TEST": "python -m pytest -q" } }
 ```
 
-`AGENTS_SKIP_TESTS=1` отключает прогон тестов. Чистый PowerShell без Git Bash: возьмите `.claude/settings.windows.example.json`.
+`AGENTS_SKIP_TESTS=1` отключает прогон тестов. Если на Windows нет Git Bash или нужен PowerShell-вариант, возьмите `.claude/settings.windows.example.json`: команда в нём использует относительный путь и работает из любой оболочки, потому что хуки запускаются из корня проекта.
 
 ## Проверка эффективности и скорости
 
@@ -145,7 +147,7 @@ Claude Code в headless-режиме (`claude -p`), модель по умолч
 python -m unittest discover -s tests -v
 ```
 
-12 тестов: обязательные разделы, команда тестов, заглушки (без ложных срабатываний на `List<T>` и `<br>`), секреты, русские заголовки, заголовки внутри блоков кода, размер, импорты, пути, CLI и коды выхода.
+15 тестов: обязательные разделы, команда тестов (в том числе в блоке кода), импорты в `CLAUDE.md`, рекурсивный поиск в монорепо, заглушки (без ложных срабатываний на `List<T>` и `<br>`), секреты, русские заголовки, заголовки внутри блоков кода, размер, импорты, пути, CLI и коды выхода.
 
 ## Лицензия
 

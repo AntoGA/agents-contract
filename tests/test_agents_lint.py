@@ -56,8 +56,33 @@ class LintTests(unittest.TestCase):
     def test_import_only_claude_md(self):
         self.assertIn("E003", codes("@AGENTS.md\n", name="CLAUDE.md"))
 
+    def test_claude_md_with_import_and_extra_rules(self):
+        with tempfile.TemporaryDirectory() as d:
+            Path(d, "AGENTS.md").write_text(GOOD, "utf-8")
+            p = Path(d, "CLAUDE.md")
+            p.write_text("@AGENTS.md\n\n## Claude\n\n- Сначала план, потом код.\n", "utf-8")
+            self.assertEqual(agents_lint.check(p, Path(d)).findings, [])
+
+    def test_test_command_in_code_block(self):
+        block = GOOD.replace("- Test: `python -m unittest discover -s tests`\n",
+                             "```bash\npython -m unittest discover -s tests\n```\n")
+        self.assertNotIn("E020", codes(block))
+
     def test_missing_path_warning(self):
         self.assertIn("W050", codes(GOOD + "\nСм. `docs/arch.md`.\n"))
+
+    def test_recursive_and_claude_without_import(self):
+        lint = str(ROOT / "scripts/agents_lint.py")
+        with tempfile.TemporaryDirectory() as d:
+            sub = Path(d, "packages", "api")
+            sub.mkdir(parents=True)
+            Path(sub, "AGENTS.md").write_text(GOOD, "utf-8")
+            Path(sub, "CLAUDE.md").write_text(GOOD, "utf-8")
+            r = subprocess.run([sys.executable, lint, "--json", "--no-paths", "-r", d],
+                               capture_output=True, text=True, encoding="utf-8")
+            out = json.loads(r.stdout)
+            self.assertEqual(len(out["files"]), 2)
+            self.assertIn("W070", {f["code"] for x in out["files"] for f in x["findings"]})
 
     def test_cli_json_and_exit_codes(self):
         lint = str(ROOT / "scripts/agents_lint.py")
