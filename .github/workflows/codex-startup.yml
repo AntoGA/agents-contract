@@ -1,0 +1,44 @@
+name: Codex startup guidance (opt-in)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  guidance:
+    # Only reviewed branches in the owning repository; do not execute fork PR code.
+    if: github.repository == 'AntoGA/agents-contract' && github.ref_type == 'branch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        case: [root, example, nested-full, budget-overflow, missing]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Verify local harness
+        run: python3 -m unittest discover -s ci/codex-startup -v
+      - name: Prepare caller scenario
+        id: prepare
+        env:
+          CASE: ${{ matrix.case }}
+        run: python3 ci/codex-startup/check.py prepare "$CASE"
+      - name: Inspect Codex startup (zero model turns)
+        id: relay
+        continue-on-error: true
+        uses: aichance/business-ai-recipes/tools/agent-relay-ci-v014@daab5bc86f063b5cae21ce6c80d3489da72a117b
+        with:
+          project-directory: ${{ steps.prepare.outputs.project }}
+          required-files: ${{ steps.prepare.outputs.required }}
+      - name: Assert exact result (fail closed)
+        if: ${{ always() && !cancelled() && steps.prepare.outcome == 'success' }}
+        env:
+          CASE: ${{ matrix.case }}
+          RELAY_OUTCOME: ${{ steps.relay.outcome }}
+          RELAY_STATUS: ${{ steps.relay.outputs.status }}
+          RELAY_REPORT: ${{ steps.relay.outputs.report_path }}
+        run: python3 ci/codex-startup/check.py verify "$CASE"

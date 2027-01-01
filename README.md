@@ -152,3 +152,102 @@ python -m unittest discover -s tests -v
 ## Лицензия
 
 MIT
+
+## Дополнительный Codex startup CI (опционально)
+
+Независимая проверка по [Issue #1](https://github.com/AntoGA/agents-contract/issues/1)
+(aichance, 24.10.2026). Она не заменяет W101, не изменяет существующий
+`agents-lint.yml`, A/B benchmark Claude Code или Research Contract RC1.
+W101 измеряет отдельные файлы; здесь проверяется цепочка инструкций для
+конкретного каталога запуска Codex.
+
+Workflow `.github/workflows/codex-startup.yml` запускается только вручную
+(`workflow_dispatch`), на GitHub-hosted Ubuntu 24.04, в AntoGA/agents-contract
+на выбранной ветке. Перед запуском владелец должен проверить выбранную ветку;
+не запускать на непроверенном коде. Не добавлять workflow в required checks
+или запускать его из pull_request_target. Полномочия: только contents: read,
+checkout без сохранения credentials. Нет ключей провайдера, секретов,
+автоматического триггера или выгрузки артефактов.
+
+### Сценарии и ожидаемые результаты
+
+| Сценарий | Каталог запуска | Бюджет | Ожидаемый ответ relay |
+|---|---|---:|---|
+| root | корень | текущий | PASSED: корневой AGENTS.md FULL |
+| example | examples/python-app | текущий | PASSED: оба AGENTS.md FULL |
+| nested-full | отдельный synthetic Git-проект, child | 65 536 B | PASSED: 24 000 + 18 000 B FULL |
+| budget-overflow | тот же тип проекта, child | 32 768 B | REJECTED: native-listed child, 8 768/18 000 B, TRUNCATED |
+| missing | отдельный проект без child/AGENTS.md | 32 768 B | REJECTED: отсутствует обязательный child |
+
+Каждая матричная задача получает отдельный runner. Фикстуры создаются только
+в временной рабочей копии CI, коммитятся в отдельном вложенном Git-репозитории
+с явным project_doc_max_bytes и не попадают в историю проекта. 42 000 B > 32 768 B,
+хотя каждый из файлов меньше порога W101. Красный шаг relay в двух
+отрицательных контролях ожидается. Итоговый job зелёный только при совпадении
+статуса, исхода шага, отчёта, байтов и точного кода отказа.
+INCONCLUSIVE, сбой установки, отсутствие отчёта или неверная причина отказа
+не засчитываются как успешный контроль.
+
+### Локальная проверка (без Codex, npm и сети)
+
+Из корня репозитория:
+
+```bash
+python3 -m unittest discover -s ci/codex-startup -v
+python3 -m unittest discover -s tests -v
+python3 scripts/agents_lint.py --strict .
+python3 scripts/agents_lint.py examples/python-app
+```
+
+Новые локальные тесты используют синтетические отчёты для проверки логики
+приёмки и создают временные Git-фикстуры. Это не запуск стороннего action и не
+native evidence. После отдельного разрешения на запуск, публикации патча и
+проверки выбранной ветки владелец может вручную выбрать Actions →
+Codex startup guidance (opt-in) → Run workflow. Результат первого независимого hosted-прогона: см. ниже.
+
+### Проверенный интерфейс и ограничения
+
+[Agent Relay CI v0.1.4](https://github.com/aichance/business-ai-recipes/tree/daab5bc86f063b5cae21ce6c80d3489da72a117b/tools/agent-relay-ci-v014),
+commit daab5bc86f063b5cae21ce6c80d3489da72a117b; Codex CLI 0.164.0.
+Сверены action.yml, ci.mjs, inspect.mjs, inventory.mjs и codex.mjs в этом
+commit. Action скачивает общий ZIP (54 863 B, SHA-256
+d21cf2f75c069b244b212f8988085d952b2159e4e07842ed806235c52998dcda),
+проверяет его до распаковки и устанавливает закреплённую CLI через npm без
+lifecycle scripts. В первом hosted-прогоне action подтвердил проверку пакета, установку CLI
+и native inspection через успешный fail-closed harness. Сторонние зависимости
+и GitHub-hosted образ не являются полностью герметично закреплённой средой.
+См. [документацию](https://github.com/aichance/business-ai-recipes/blob/main/docs/agent-relay-ci.md).
+
+Native membership — наблюдение путей из instructionSources свежего
+ephemeral thread. FULL/TRUNCATED — отдельная локальная оценка алгоритма
+закреплённой версии (не нативное доказательство передачи всех байтов).
+Проверка требует стабильного снимка и согласования путей, закрытия двух
+native servers и нулевого числа запросов model turn. Получение инструкций
+моделью и соблюдение правил всегда NOT_TESTED. Не проверяются compaction,
+условные правила, поведение инструментов и персональный global/desktop config.
+Инициализация может обращаться к сети и создавать временные metadata;
+временное доверие к Git root не является security sandbox. Использовать
+только проверенные инструкции и конфигурацию на одноразовом runner.
+Summary содержит относительные пути и санитизированный отчёт; не
+публиковать сырые логи, config или содержимое инструкций. GitHub Actions
+имеет собственные лимиты и расходы, даже при нуле model turns.
+
+### Hosted experiment — 2027-01-01
+
+[Run 53132682158](https://github.com/AntoGA/agents-contract/actions/runs/53132682158),
+commit `f4be76f687616198b6e733e0e1da66c32607078c`: **5/5 jobs SUCCESS**.
+Для первого запуска временный push-trigger был ограничен экспериментальной
+веткой `research/codex-startup-hosted-20270101`; main не изменялся.
+Теперь восстановлен ручной trigger для предлагаемой постоянной интеграции.
+
+| Case | Relay | Exact assertion |
+|---|---|---|
+| root | PASSED | OK |
+| example | PASSED | OK |
+| nested-full | PASSED | OK |
+| budget-overflow | REJECTED | OK: child native-listed, TRUNCATED 8 768/18 000 B |
+| missing | REJECTED | OK: required_source_not_listed |
+
+Статус: HOSTED NATIVE CHECK VALIDATED для закреплённой версии и этих пяти
+контекстов. Receipt/compliance остаются NOT_TESTED; это не доказательство
+получения текста моделью и не валидация Research Contract RC1.
