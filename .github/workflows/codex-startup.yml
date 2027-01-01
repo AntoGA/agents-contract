@@ -1,8 +1,7 @@
 name: Codex startup guidance (opt-in)
 
 on:
-  push:
-    branches: [research/codex-startup-hosted-20270101]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -10,7 +9,7 @@ permissions:
 jobs:
   guidance:
     # Only reviewed branches in the owning repository; do not execute fork PR code.
-    if: github.repository == 'AntoGA/agents-contract' && github.ref == 'refs/heads/research/codex-startup-hosted-20270101'
+    if: github.repository == 'AntoGA/agents-contract' && github.ref_type == 'branch'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     strategy:

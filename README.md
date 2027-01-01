@@ -203,9 +203,7 @@ python3 scripts/agents_lint.py examples/python-app
 приёмки и создают временные Git-фикстуры. Это не запуск стороннего action и не
 native evidence. После отдельного разрешения на запуск, публикации патча и
 проверки выбранной ветки владелец может вручную выбрать Actions →
-Codex startup guidance (opt-in) → Run workflow. До первого фактического
-успешного прогона статус интеграции: DESIGN / LOCAL HARNESS TESTED,
-HOSTED NATIVE NOT RUN.
+Codex startup guidance (opt-in) → Run workflow. Результат первого независимого hosted-прогона: см. ниже.
 
 ### Проверенный интерфейс и ограничения
 
@@ -215,8 +213,8 @@ commit daab5bc86f063b5cae21ce6c80d3489da72a117b; Codex CLI 0.164.0.
 commit. Action скачивает общий ZIP (54 863 B, SHA-256
 d21cf2f75c069b244b212f8988085d952b2159e4e07842ed806235c52998dcda),
 проверяет его до распаковки и устанавливает закреплённую CLI через npm без
-lifecycle scripts. Исходники reviewed, но фактический скачанный архив и
-исполняемый CLI ещё не проверялись в этом проекте. Сторонние зависимости
+lifecycle scripts. В первом hosted-прогоне action подтвердил проверку пакета, установку CLI
+и native inspection через успешный fail-closed harness. Сторонние зависимости
 и GitHub-hosted образ не являются полностью герметично закреплённой средой.
 См. [документацию](https://github.com/aichance/business-ai-recipes/blob/main/docs/agent-relay-ci.md).
 
@@ -234,8 +232,22 @@ Summary содержит относительные пути и санитизи
 публиковать сырые логи, config или содержимое инструкций. GitHub Actions
 имеет собственные лимиты и расходы, даже при нуле model turns.
 
-**Hosted experiment 2027-01-01:** this branch temporarily replaces the manual
-trigger with a push trigger restricted to `research/codex-startup-hosted-20270101`
-and checks that exact ref. This is the explicitly authorized opt-in experiment
-without changing the default branch. Do not merge this trigger into main;
-restore workflow_dispatch before any permanent integration.
+### Hosted experiment — 2027-01-01
+
+[Run 53132682158](https://github.com/AntoGA/agents-contract/actions/runs/53132682158),
+commit `f4be76f687616198b6e733e0e1da66c32607078c`: **5/5 jobs SUCCESS**.
+Для первого запуска временный push-trigger был ограничен экспериментальной
+веткой `research/codex-startup-hosted-20270101`; main не изменялся.
+Теперь восстановлен ручной trigger для предлагаемой постоянной интеграции.
+
+| Case | Relay | Exact assertion |
+|---|---|---|
+| root | PASSED | OK |
+| example | PASSED | OK |
+| nested-full | PASSED | OK |
+| budget-overflow | REJECTED | OK: child native-listed, TRUNCATED 8 768/18 000 B |
+| missing | REJECTED | OK: required_source_not_listed |
+
+Статус: HOSTED NATIVE CHECK VALIDATED для закреплённой версии и этих пяти
+контекстов. Receipt/compliance остаются NOT_TESTED; это не доказательство
+получения текста моделью и не валидация Research Contract RC1.
