@@ -8,11 +8,13 @@ permissions:
 jobs:
   lint:
     strategy:
+      fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
         python: ["3.13"]
         include:
-          - os: ubuntu-latest
+          # Keep legacy Python on a runner with matching prebuilt binaries.
+          - os: ubuntu-24.04
             python: "3.9"
     runs-on: ${{ matrix.os }}
     steps:
